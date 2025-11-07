@@ -20,33 +20,12 @@ cd [module-name]
 make test
 ```
 
-### Prerequisites
+### Installing dependencies
 
-You'll need:
-- **Go 1.21 or higher** - [Download and install Go](https://go.dev/doc/install)
-- **Make** - Usually pre-installed on Linux/macOS, or available via package managers
-- **golangci-lint** (optional, for linting) - [Installation instructions](https://golangci-lint.run/usage/install/)
-
-### Installing Go
-
-If you don't have Go installed or need a different version:
-
-**On Linux/macOS:**
-
-We recommend using a Go version manager like [goenv](https://github.com/go-nv/goenv):
+Installing dependencies is the same as any other standard Go module:
 
 ```bash
-# Install goenv
-git clone https://github.com/go-nv/goenv.git ~/.goenv
-
-# Add to your shell profile (.bashrc, .zshrc, etc.)
-export GOENV_ROOT="$HOME/.goenv"
-export PATH="$GOENV_ROOT/bin:$PATH"
-eval "$(goenv init -)"
-
-# Install Go version
-goenv install 1.21.0
-goenv local 1.21.0
+go mod download
 ```
 
-Or download directly from [go.dev/dl](https://go.dev/dl/).
+More information can be found in the [official documentation](https://go.dev/ref/mod#go-mod-download).
