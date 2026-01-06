@@ -1,21 +1,19 @@
+version: "2"
+
 run:
   timeout: 5m
   tests: true
 
 linters:
   enable:
-    - gofmt
     - govet
     - staticcheck
     - ineffassign
     - unused
     - errcheck
-    - gosimple
     - misspell
 
 linters-settings:
-  gofmt:
-    simplify: true
   govet:
     check-shadowing: true
   errcheck:
@@ -26,3 +24,10 @@ issues:
   exclude-use-default: false
   max-issues-per-linter: 0
   max-same-issues: 0
+
+formatters:
+  enable:
+    - gofmt
+  settings:
+    gofmt:
+      simplify: true
