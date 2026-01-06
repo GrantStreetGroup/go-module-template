@@ -82,7 +82,7 @@ check-updates:
 LICENSE.txt.update: LICENSE.txt
 	@if ! grep -q "Copyright (c) $(CURRENT_YEAR)" LICENSE.txt 2>/dev/null; then \
 		echo "Updating LICENSE.txt copyright year to $(CURRENT_YEAR)..."; \
-		sed -i.bak -E 's/Copyright \(c\) [0-9]{4}/Copyright (c) $(CURRENT_YEAR)/' LICENSE.txt && rm -f LICENSE.txt.bak; \
+		sed -i.bak -E '1s/Copyright \(c\) [0-9]{4}/Copyright (c) $(CURRENT_YEAR)/' LICENSE.txt && rm -f LICENSE.txt.bak; \
 		echo "LICENSE.txt updated"; \
 	else \
 		echo "LICENSE.txt copyright year is already $(CURRENT_YEAR)"; \
