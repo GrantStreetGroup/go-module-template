@@ -138,9 +138,14 @@ release: test vet lint forceupdate
 	fi
 	@echo "✓ Working directory is clean"
 	@echo ""
-	@echo "Step 3: Update main branch"
-	@git checkout main && git pull
-	@echo "✓ On latest main branch"
+	@echo "Step 3: Update default branch"
+	@DEFAULT_BRANCH=$$(git symbolic-ref -q --short refs/remotes/origin/HEAD | sed 's|^origin/||'); \
+	if [ -z "$$DEFAULT_BRANCH" ]; then \
+		echo "ERROR: Could not determine default branch. Try: git remote set-head origin --auto" >&2; \
+		exit 1; \
+	fi; \
+	git checkout "$$DEFAULT_BRANCH" && git pull
+	@echo "✓ On latest default branch"
 	@echo ""
 	@echo "Step 4: Create annotated tag $(V)"
 	@git tag -a $(V) -m "Release $(V)"
