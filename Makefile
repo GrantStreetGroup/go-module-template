@@ -1,10 +1,15 @@
-# Module metadata - adjust these for your module
-MODULE_NAME    := my-go-module
-MAIN_GO_FILE   := module.go
-CURRENT_YEAR   := $(shell date +%Y)
+# Include module-specific config (not overwritten by forceupdate)
+include module.mk
+
+CURRENT_YEAR := $(shell date +%Y)
+
+# Template source for updates
+TEMPLATE_REPO   := https://raw.githubusercontent.com/GrantStreetGroup/go-module-template/master
+TEMPLATE_FILES  := Makefile .golangci.yml
+GENERATED_FILES := LICENSE.txt README.md $(TEMPLATE_FILES)
 
 .PHONY: test lint build clean coverage help update forceupdate check-updates
-.PHONY: vet fmt tidy realclean release
+.PHONY: vet fmt tidy realclean release touchfiles
 
 # Default target
 all: test
@@ -60,7 +65,7 @@ update: check-updates
 	@echo "Everything is up to date, use 'make forceupdate' to override"
 
 # Force update all generated files
-forceupdate: LICENSE.txt.update README.md.update
+forceupdate: touchfiles $(GENERATED_FILES)
 	@echo "All generated files updated"
 
 # Check if any generated files need updating
@@ -75,11 +80,16 @@ check-updates:
 		NEEDS_UPDATE=1; \
 	fi; \
 	if [ $$NEEDS_UPDATE -eq 0 ]; then \
-		echo "All generated files are up to date"; \
+		echo "All local generated files are up to date"; \
 	fi
+	@echo "Note: Remote template files (Makefile, .golangci.yml) not checked; use 'make forceupdate' to fetch latest"
+
+# Touch source files to force regeneration
+touchfiles:
+	touch -c $(MAIN_GO_FILE)
 
 # Update LICENSE.txt copyright year
-LICENSE.txt.update: LICENSE.txt
+LICENSE.txt: $(MAIN_GO_FILE)
 	@if ! grep -q "Copyright (c) $(CURRENT_YEAR)" LICENSE.txt 2>/dev/null; then \
 		echo "Updating LICENSE.txt copyright year to $(CURRENT_YEAR)..."; \
 		sed -i.bak -E '1s/Copyright \(c\) [0-9]{4}/Copyright (c) $(CURRENT_YEAR)/' LICENSE.txt && rm -f LICENSE.txt.bak; \
@@ -90,7 +100,7 @@ LICENSE.txt.update: LICENSE.txt
 
 # Generate README.md from godoc (requires go-readme)
 # Install with: go install github.com/posener/goreadme/cmd/goreadme@latest
-README.md.update:
+README.md: $(MAIN_GO_FILE) go.mod
 	@GOREADME=$$(command -v goreadme 2>/dev/null || echo "$$(go env GOPATH)/bin/goreadme"); \
 	if [ -x "$$GOREADME" ]; then \
 		echo "Regenerating README.md from godoc..."; \
@@ -108,6 +118,46 @@ README.md.update:
 		touch README.md; \
 	fi
 
+# Update Makefile from template repo
+Makefile:
+ifeq ($(SKIP_REMOTE_UPDATE),)
+	@echo "Fetching Makefile..."
+	@curl -fsSL "$(TEMPLATE_REPO)/Makefile" -o Makefile.new || { \
+		echo "ERROR: Failed to download Makefile" >&2; \
+		rm -f Makefile.new; \
+		exit 1; \
+	}
+	@if ! cmp -s Makefile.new Makefile; then \
+		mv Makefile.new Makefile; \
+		echo "Makefile updated"; \
+	else \
+		echo "Makefile is already up to date"; \
+		rm -f Makefile.new; \
+	fi
+else
+	@echo "Skipping Makefile fetch (SKIP_REMOTE_UPDATE is set)"
+endif
+
+# Update .golangci.yml from template repo
+.golangci.yml:
+ifeq ($(SKIP_REMOTE_UPDATE),)
+	@echo "Fetching .golangci.yml..."
+	@curl -fsSL "$(TEMPLATE_REPO)/.golangci.yml" -o .golangci.yml.new || { \
+		echo "ERROR: Failed to download .golangci.yml" >&2; \
+		rm -f .golangci.yml.new; \
+		exit 1; \
+	}
+	@if ! cmp -s .golangci.yml.new .golangci.yml; then \
+		mv .golangci.yml.new .golangci.yml; \
+		echo ".golangci.yml updated"; \
+	else \
+		echo ".golangci.yml is already up to date"; \
+		rm -f .golangci.yml.new; \
+	fi
+else
+	@echo "Skipping .golangci.yml fetch (SKIP_REMOTE_UPDATE is set)"
+endif
+
 ################################################################################
 # Release target
 ################################################################################
@@ -121,9 +171,9 @@ release: test vet lint forceupdate
 	@echo "Creating release $(V)..."
 	@echo ""
 	@echo "Step 1: Commit any generated file updates"
-	@if [ -n "$$(git status --porcelain LICENSE.txt README.md 2>/dev/null)" ]; then \
+	@if [ -n "$$(git status --porcelain $(GENERATED_FILES) 2>/dev/null)" ]; then \
 		echo "Generated files were updated, committing changes..."; \
-		git add LICENSE.txt README.md; \
+		git add $(GENERATED_FILES); \
 		git commit; \
 		echo "✓ Changes committed"; \
 	else \
@@ -155,8 +205,9 @@ release: test vet lint forceupdate
 	@git push origin $(V)
 	@echo "✓ Pushed to origin"
 	@echo ""
-	@echo "Step 6: Push tag to GitHub"
+	@echo "Step 6: Push to GitHub"
 	@if git remote | grep -q '^github$$'; then \
+		git push github HEAD; \
 		git push github $(V); \
 		echo "✓ Pushed to GitHub"; \
 	else \
@@ -180,6 +231,7 @@ clean:
 	rm -f coverage.out coverage.html
 	rm -f *.test
 	rm -f *.bak
+	rm -f *.new
 
 # Real clean - removes all generated and cached files
 realclean: clean
@@ -206,7 +258,7 @@ help:
 	@echo ""
 	@echo "File Generation:"
 	@echo "  update        - Check if generated files need updating"
-	@echo "  forceupdate   - Force regenerate LICENSE.txt and README.md"
+	@echo "  forceupdate   - Force regenerate all files (including from template repo)"
 	@echo "  check-updates - Check which files are out of date"
 	@echo ""
 	@echo "Release:"
