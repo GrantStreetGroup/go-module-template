@@ -4,7 +4,7 @@ include module.mk
 CURRENT_YEAR := $(shell date +%Y)
 
 # Template source for updates
-TEMPLATE_REPO   := https://raw.githubusercontent.com/GrantStreetGroup/go-module-template/master
+TEMPLATE_REPO   := https://raw.githubusercontent.com/GrantStreetGroup/go-module-template/main
 TEMPLATE_FILES  := Makefile .golangci.yml
 GENERATED_FILES := LICENSE.txt README.md $(TEMPLATE_FILES)
 
