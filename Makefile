@@ -163,7 +163,7 @@ endif
 ################################################################################
 
 # Create and push a release (run as: make release V=v1.2.3)
-release: test vet lint forceupdate
+release: forceupdate test vet lint
 	@if [ -z "$(V)" ]; then \
 		echo "ERROR: V is required. Usage: make release V=v1.2.3" >&2; \
 		exit 1; \
