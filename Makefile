@@ -6,10 +6,11 @@ CURRENT_YEAR := $(shell date +%Y)
 # Template source for updates
 TEMPLATE_REPO   := https://raw.githubusercontent.com/GrantStreetGroup/go-module-template/main
 TEMPLATE_FILES  := Makefile .golangci.yml
-GENERATED_FILES := LICENSE.txt README.md $(TEMPLATE_FILES)
+LOCAL_GENERATED := LICENSE.txt README.md
+GENERATED_FILES := $(LOCAL_GENERATED) $(TEMPLATE_FILES)
 
 .PHONY: test lint build clean coverage help update forceupdate check-updates
-.PHONY: vet fmt tidy realclean release touchfiles
+.PHONY: vet fmt tidy realclean release touchfiles fetch-template-files
 
 # Default target
 all: test
@@ -65,7 +66,7 @@ update: check-updates
 	@echo "Everything is up to date, use 'make forceupdate' to override"
 
 # Force update all generated files
-forceupdate: touchfiles $(GENERATED_FILES)
+forceupdate: touchfiles $(LOCAL_GENERATED) fetch-template-files
 	@echo "All generated files updated"
 
 # Check if any generated files need updating
@@ -117,6 +118,28 @@ README.md: $(MAIN_GO_FILE) go.mod
 		echo "Install with: go install github.com/posener/goreadme/cmd/goreadme@latest"; \
 		touch README.md; \
 	fi
+
+# Fetch all template files from remote repo (phony, always runs)
+fetch-template-files:
+ifeq ($(SKIP_REMOTE_UPDATE),)
+	@for f in $(TEMPLATE_FILES); do \
+		echo "Fetching $$f..."; \
+		curl -fsSL "$(TEMPLATE_REPO)/$$f" -o "$$f.new" || { \
+			echo "ERROR: Failed to download $$f" >&2; \
+			rm -f "$$f.new"; \
+			exit 1; \
+		}; \
+		if ! cmp -s "$$f.new" "$$f"; then \
+			mv "$$f.new" "$$f"; \
+			echo "$$f updated"; \
+		else \
+			echo "$$f is already up to date"; \
+			rm -f "$$f.new"; \
+		fi; \
+	done
+else
+	@echo "Skipping template file fetch (SKIP_REMOTE_UPDATE is set)"
+endif
 
 # Update Makefile from template repo
 Makefile:
